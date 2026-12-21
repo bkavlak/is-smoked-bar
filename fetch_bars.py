@@ -15,7 +15,7 @@ def fetch():
             try:
                 req = urllib.request.Request(url, body, {"User-Agent": "is-smoked-bar/0.1"})
                 with urllib.request.urlopen(req, timeout=120) as r:
-                    return json.load(r)["elements"]
+                    return json.load(r)
             except Exception as e:
                 print(f"{url}: {e}", file=sys.stderr)
         time.sleep(5 * (attempt + 1))
@@ -23,7 +23,8 @@ def fetch():
 
 
 bars = []
-for el in fetch():
+data = fetch()
+for el in data["elements"]:
     pos, t = el.get("center", el), el.get("tags", {})
     if "lat" not in pos:
         continue
@@ -35,5 +36,6 @@ for el in fetch():
 
 assert len(bars) > 500, f"only {len(bars)} bars, refusing to overwrite bars.json"
 with open("bars.json", "w") as f:
-    json.dump({"updated": time.strftime("%Y-%m-%d"), "bars": bars}, f, separators=(",", ":"), ensure_ascii=False)
+    json.dump({"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "osm_base": data.get("osm3s", {}).get("timestamp_osm_base"), "bars": bars}, f, separators=(",", ":"), ensure_ascii=False)
 print(f"Wrote {len(bars)} bars")

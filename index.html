@@ -58,6 +58,7 @@
         <li>Log in with your OSM account, walk around and fix the bars near you.</li>
       </ol>
     </div>
+    <p>🔄 <b>This map reloads OpenStreetMap data every 10 minutes.</b> After you save an edit, it usually appears here within 10 to 20 minutes. Check the time under the legend.</p>
     <h3>⏳ How fresh is it?</h3>
     <p>Each bar shows when it was last edited or checked on OpenStreetMap (the newest of the edit date, <code>check_date</code>, <code>check_date:smoking</code> and <code>survey:date</code>).
       ✅ under 1 year, 🟡 1 to 2 years, ⚠️ older (shown faded with ⏳). Rules change and bars change owners, so treat ⚠️ ones as a hint and help confirm them.
@@ -190,7 +191,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // OSM snapshot made by fetch_bars.py (public Overpass is too flaky to query on every page load).
 fetch('bars.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(({ updated, bars }) => {
+  .then(({ updated, osm_base, bars }) => {
     const counts = {};
     for (const b of bars) {
       const k = catOf(b.smoking), c = CATS[k];
@@ -213,7 +214,11 @@ fetch('bars.json')
     refresh();
     document.getElementById('n-stale').textContent = `(${staleCount})`;
     for (const k in CATS) document.getElementById('n-' + k).textContent = `(${counts[k] || 0})`;
-    document.getElementById('status').textContent = `${bars.length} bars · OSM data from ${updated}`;
+    // Data is rebuilt by a GitHub Actions cron every 10 minutes (see .github/workflows/refresh.yml).
+    const t = new Date(osm_base || updated), mins = Math.round((Date.now() - t) / 6e4);
+    const ago = isNaN(mins) ? updated : mins < 1 ? 'just now' : mins < 120 ? `${mins} min ago` : t.toLocaleString();
+    document.getElementById('status').innerHTML = `${bars.length} bars · 🔄 OSM data from <b>${ago}</b><br><small>Refreshes every 10 min. Your OSM edits show up here soon after.</small>`;
+    document.getElementById('status').title = 'OSM snapshot: ' + t.toLocaleString();
   })
   .catch(e => { document.getElementById('status').textContent = 'Could not load bars: ' + e.message; });
 </script>

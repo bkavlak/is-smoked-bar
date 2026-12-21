@@ -26,3 +26,7 @@ The OSM `smoking=*` tag decides each marker's colour:
 | Grey (hidden by default) | Not tagged | none |
 
 To fix a wrong bar, edit it on openstreetmap.org (each popup links there) and refresh the snapshot.
+
+## Hosting and refresh
+
+The site is served by GitHub Pages. `.github/workflows/refresh.yml` runs every 10 minutes (GitHub may delay scheduled runs when busy), fetches fresh OSM data with `fetch_bars.py` and redeploys. If Overpass is down, it keeps the data already live. The app shows how old the data is under the legend.
