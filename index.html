@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it smoked? Berlin bars</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body, #map { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
+  .panel { background: #fff; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 4px #0004; line-height: 1.7; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid #0006; }
+  .panel button { font: inherit; padding: 4px 8px; margin-top: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// OSM smoking=* values grouped into what a guest cares about.
+const CATS = {
+  smoking: { label: 'Smoking', color: '#d7301f', values: ['yes', 'dedicated'] },
+  both:    { label: 'Both (separate room)', color: '#fd8d3c', values: ['separated', 'isolated'] },
+  no:      { label: 'Non-smoking inside', color: '#31a354', values: ['no', 'outside', 'outdoor'] },
+  unknown: { label: 'Not tagged', color: '#999', values: [] },
+};
+const catOf = v => Object.keys(CATS).find(k => CATS[k].values.includes(v)) || 'unknown';
+
+const map = L.map('map').setView([52.52, 13.405], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+
+const layers = Object.fromEntries(Object.keys(CATS).map(k => [k, L.layerGroup()]));
+['smoking', 'both', 'no'].forEach(k => layers[k].addTo(map)); // untagged hidden by default: it's most of the data
+
+// Legend doubles as the filter.
+const legend = L.control({ position: 'topright' });
+legend.onAdd = () => {
+  const div = L.DomUtil.create('div', 'panel');
+  div.innerHTML = Object.entries(CATS).map(([k, c]) =>
+    `<label><input type="checkbox" data-k="${k}" ${map.hasLayer(layers[k]) ? 'checked' : ''}>
+     <span class="dot" style="background:${c.color}"></span>${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
+    '<br><button id="locate">📍 Show my location</button><div id="status">Loading bars…</div>';
+  L.DomEvent.disableClickPropagation(div);
+  div.addEventListener('change', e => {
+    const l = layers[e.target.dataset.k];
+    e.target.checked ? l.addTo(map) : map.removeLayer(l);
+  });
+  return div;
+};
+legend.addTo(map);
+
+// User location
+let me;
+map.on('locationfound', e => {
+  if (me) map.removeLayer(me);
+  me = L.layerGroup([
+    L.circle(e.latlng, { radius: e.accuracy, weight: 1, opacity: 0.4, fillOpacity: 0.1 }),
+    L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#2a81cb', fillOpacity: 1 }).bindPopup('You are here'),
+  ]).addTo(map);
+});
+map.on('locationerror', e => { document.getElementById('status').textContent = 'Location unavailable: ' + e.message; });
+document.getElementById('locate').onclick = () => map.locate({ setView: true, maxZoom: 17 });
+map.locate({ setView: true, maxZoom: 16 });
+
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// OSM snapshot made by fetch_bars.py (public Overpass is too flaky to query on every page load).
+fetch('bars.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(({ updated, bars }) => {
+    const counts = {};
+    for (const b of bars) {
+      const k = catOf(b.smoking);
+      counts[k] = (counts[k] || 0) + 1;
+      L.circleMarker([b.lat, b.lon], {
+        radius: k === 'unknown' ? 4 : 6, weight: 1, color: '#0008', fillColor: CATS[k].color, fillOpacity: 0.9,
+      }).bindPopup(
+        `<b>${esc(b.name || 'Unnamed ' + b.amenity)}</b><br>${esc(b.amenity)}<br>` +
+        `Smoking: <b>${esc(b.smoking || 'unknown')}</b> (${CATS[k].label})<br>` +
+        `<a href="https://www.openstreetmap.org/${b.osm}" target="_blank" rel="noopener">View / edit on OSM</a>`
+      ).addTo(layers[k]);
+    }
+    for (const k in CATS) document.getElementById('n-' + k).textContent = `(${counts[k] || 0})`;
+    document.getElementById('status').textContent = `${bars.length} bars · OSM data from ${updated}`;
+  })
+  .catch(e => { document.getElementById('status').textContent = 'Could not load bars: ' + e.message; });
+</script>
+</body>
+</html>

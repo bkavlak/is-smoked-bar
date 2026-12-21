@@ -1,0 +1,36 @@
+"""Refresh bars.json from OpenStreetMap (Overpass API). Run: python3 fetch_bars.py"""
+import json, sys, time, urllib.parse, urllib.request
+
+QUERY = """[out:json][timeout:90];
+area["name"="Berlin"]["admin_level"="4"]->.b;
+nwr["amenity"~"^(bar|pub|biergarten|nightclub)$"](area.b);
+out tags center;"""
+SERVERS = ["https://overpass-api.de/api/interpreter"]
+
+
+def fetch():
+    body = urllib.parse.urlencode({"data": QUERY}).encode()
+    for attempt in range(4):
+        for url in SERVERS:
+            try:
+                req = urllib.request.Request(url, body, {"User-Agent": "is-smoked-bar/0.1"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    return json.load(r)["elements"]
+            except Exception as e:
+                print(f"{url}: {e}", file=sys.stderr)
+        time.sleep(5 * (attempt + 1))
+    sys.exit("All Overpass servers failed")
+
+
+bars = []
+for el in fetch():
+    pos, t = el.get("center", el), el.get("tags", {})
+    if "lat" not in pos:
+        continue
+    bars.append({"osm": f"{el['type']}/{el['id']}", "lat": round(pos["lat"], 6), "lon": round(pos["lon"], 6),
+                 "name": t.get("name"), "amenity": t.get("amenity"), "smoking": t.get("smoking")})
+
+assert len(bars) > 500, f"only {len(bars)} bars, refusing to overwrite bars.json"
+with open("bars.json", "w") as f:
+    json.dump({"updated": time.strftime("%Y-%m-%d"), "bars": bars}, f, separators=(",", ":"), ensure_ascii=False)
+print(f"Wrote {len(bars)} bars")
