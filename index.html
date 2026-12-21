@@ -7,28 +7,75 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   html, body, #map { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
-  .panel { background: #fff; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 4px #0004; line-height: 1.7; }
-  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid #0006; }
-  .panel button { font: inherit; padding: 4px 8px; margin-top: 4px; cursor: pointer; }
+  .panel { background: #fff; color: #222; padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 5px #0005; line-height: 1.8; }
+  .panel button { font: inherit; padding: 4px 8px; margin: 4px 4px 0 0; cursor: pointer; border-radius: 6px; border: 1px solid #bbb; background: #f6f6f6; }
+  .pin { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+         border: 2px solid #fff; box-shadow: 0 1px 4px #0007; transition: transform .15s; }
+  .pin:hover { transform: scale(1.35); }
+  .pin.unknown { opacity: .75; }
+  .sw { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; vertical-align: middle; margin-right: 4px; }
+  #help { position: absolute; inset: 0; z-index: 2000; background: #0007; display: none; place-items: center; }
+  #help.open { display: grid; }
+  #help .card { background: #fff; color: #222; max-width: 560px; max-height: 85vh; overflow: auto; margin: 12px; padding: 18px 22px; border-radius: 12px; line-height: 1.5; }
+  #help table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  #help td, #help th { border-bottom: 1px solid #eee; padding: 5px 6px; text-align: left; vertical-align: top; }
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } /* dark theme from open OSM tiles, no API key */
+  code { background: #f1f1f1; padding: 1px 4px; border-radius: 4px; }
+  .edit { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; background: #7ebc6f; color: #fff !important; text-decoration: none; }
 </style>
 </head>
 <body>
 <div id="map"></div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="card">
+    <h2 id="help-title" style="margin-top:0">✏️ Help fix the map</h2>
+    <p>Everything here comes from <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>, the free map anyone can edit.
+      If a bar is wrong or grey, you can fix it in a minute and the map picks it up on its next data refresh.</p>
+    <h3>Tags we read</h3>
+    <p>Places: <code>amenity=bar</code>, <code>pub</code>, <code>biergarten</code>, <code>nightclub</code>.<br>
+      Smoking: the <a href="https://wiki.openstreetmap.org/wiki/Key:smoking" target="_blank" rel="noopener"><code>smoking=*</code></a> key.</p>
+    <table id="tagtable"><tr><th></th><th>Shown as</th><th>Tag value</th></tr></table>
+    <h3>How to edit</h3>
+    <ol>
+      <li>Click a bar on this map, then <b>Edit on OSM</b>. (Free account needed.)</li>
+      <li>In the editor, find the <b>Smoking</b> field, or add a tag <code>smoking</code> with one of the values above.</li>
+      <li>Save with a short note like “smoking allowed, checked on site”. Only add what you have seen yourself.</li>
+    </ol>
+    <p>📱 On a phone, <a href="https://streetcomplete.app" target="_blank" rel="noopener">StreetComplete</a> asks “Is smoking allowed here?” for bars near you. That's the easiest way to fill in the grey ones.</p>
+    <button onclick="document.getElementById('help').classList.remove('open')">Close</button>
+  </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // OSM smoking=* values grouped into what a guest cares about.
 const CATS = {
-  smoking: { label: 'Smoking', color: '#d7301f', values: ['yes', 'dedicated'] },
-  both:    { label: 'Both (separate room)', color: '#fd8d3c', values: ['separated', 'isolated'] },
-  no:      { label: 'Non-smoking inside', color: '#31a354', values: ['no', 'outside', 'outdoor'] },
-  unknown: { label: 'Not tagged', color: '#999', values: [] },
+  smoking: { label: 'Smoking', emoji: '🚬', color: '#e4572e', values: ['yes', 'dedicated'] },
+  both:    { label: 'Both (separate room)', emoji: '🍻', color: '#f3a712', values: ['separated', 'isolated'] },
+  no:      { label: 'Non-smoking inside', emoji: '🚭', color: '#29a35a', values: ['no', 'outside', 'outdoor'] },
+  unknown: { label: 'Not tagged yet', emoji: '❔', color: '#8a8a8a', values: [] },
 };
 const catOf = v => Object.keys(CATS).find(k => CATS[k].values.includes(v)) || 'unknown';
+const swatch = c => `<span class="sw" style="background:${c.color}">${c.emoji}</span>`;
+const icons = Object.fromEntries(Object.entries(CATS).map(([k, c]) => {
+  const s = k === 'unknown' ? 20 : 30;
+  return [k, L.divIcon({ className: '', iconSize: [s, s], popupAnchor: [0, -s / 2],
+    html: `<div class="pin ${k}" style="background:${c.color};font-size:${s * 0.55}px">${c.emoji}</div>` })];
+}));
 
-const map = L.map('map').setView([52.52, 13.405], 12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
+// Base maps, all free/open tile services.
+const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const bases = {
+  'Standard': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM }),
+  'Dark': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM, className: 'dark-tiles' }),
+  'Humanitarian': L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM + ', tiles by HOT / OSM France' }),
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+};
+const saved = localStorage.getItem('basemap');
+const map = L.map('map', { layers: [bases[saved] || bases.Standard] }).setView([52.52, 13.405], 12);
+L.control.layers(bases, null, { position: 'topleft' }).addTo(map);
+map.on('baselayerchange', e => localStorage.setItem('basemap', e.name));
 
 const layers = Object.fromEntries(Object.keys(CATS).map(k => [k, L.layerGroup()]));
 ['smoking', 'both', 'no'].forEach(k => layers[k].addTo(map)); // untagged hidden by default: it's most of the data
@@ -39,8 +86,8 @@ legend.onAdd = () => {
   const div = L.DomUtil.create('div', 'panel');
   div.innerHTML = Object.entries(CATS).map(([k, c]) =>
     `<label><input type="checkbox" data-k="${k}" ${map.hasLayer(layers[k]) ? 'checked' : ''}>
-     <span class="dot" style="background:${c.color}"></span>${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
-    '<br><button id="locate">📍 Show my location</button><div id="status">Loading bars…</div>';
+     ${swatch(c)}${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
+    '<br><button id="locate">📍 Where am I?</button><button id="helpbtn">✏️ Help fix the map</button><div id="status">Loading bars…</div>';
   L.DomEvent.disableClickPropagation(div);
   div.addEventListener('change', e => {
     const l = layers[e.target.dataset.k];
@@ -50,13 +97,21 @@ legend.onAdd = () => {
 };
 legend.addTo(map);
 
+// Help dialog: tag table built from CATS so it can't drift from the map.
+document.getElementById('tagtable').insertAdjacentHTML('beforeend', Object.values(CATS).map(c =>
+  `<tr><td>${swatch(c)}</td><td>${c.label}</td><td>${c.values.length ? c.values.map(v => `<code>smoking=${v}</code>`).join(' ') : 'no <code>smoking</code> tag'}</td></tr>`).join(''));
+const help = document.getElementById('help');
+document.getElementById('helpbtn').onclick = () => help.classList.add('open');
+help.onclick = e => { if (e.target === help) help.classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') help.classList.remove('open'); });
+
 // User location
 let me;
 map.on('locationfound', e => {
   if (me) map.removeLayer(me);
   me = L.layerGroup([
     L.circle(e.latlng, { radius: e.accuracy, weight: 1, opacity: 0.4, fillOpacity: 0.1 }),
-    L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#2a81cb', fillOpacity: 1 }).bindPopup('You are here'),
+    L.circleMarker(e.latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#2a81cb', fillOpacity: 1 }).bindPopup('You are here'),
   ]).addTo(map);
 });
 map.on('locationerror', e => { document.getElementById('status').textContent = 'Location unavailable: ' + e.message; });
@@ -71,14 +126,15 @@ fetch('bars.json')
   .then(({ updated, bars }) => {
     const counts = {};
     for (const b of bars) {
-      const k = catOf(b.smoking);
+      const k = catOf(b.smoking), c = CATS[k];
+      const [type, id] = b.osm.split('/');
       counts[k] = (counts[k] || 0) + 1;
-      L.circleMarker([b.lat, b.lon], {
-        radius: k === 'unknown' ? 4 : 6, weight: 1, color: '#0008', fillColor: CATS[k].color, fillOpacity: 0.9,
-      }).bindPopup(
-        `<b>${esc(b.name || 'Unnamed ' + b.amenity)}</b><br>${esc(b.amenity)}<br>` +
-        `Smoking: <b>${esc(b.smoking || 'unknown')}</b> (${CATS[k].label})<br>` +
-        `<a href="https://www.openstreetmap.org/${b.osm}" target="_blank" rel="noopener">View / edit on OSM</a>`
+      L.marker([b.lat, b.lon], { icon: icons[k], title: b.name || b.amenity }).bindPopup(
+        `<b>${esc(b.name || 'Unnamed ' + b.amenity)}</b> · ${esc(b.amenity)}<br>` +
+        `${swatch(c)}<b>${c.label}</b> <small>(smoking=${esc(b.smoking || '—')})</small><br>` +
+        (k === 'unknown' ? 'Been here? Tell everyone if smoking is allowed.<br>' : 'Wrong? You can fix it.<br>') +
+        `<a class="edit" href="https://www.openstreetmap.org/edit?${type}=${id}" target="_blank" rel="noopener">✏️ Edit on OSM</a> ` +
+        `<a href="https://www.openstreetmap.org/${b.osm}" target="_blank" rel="noopener">view</a>`
       ).addTo(layers[k]);
     }
     for (const k in CATS) document.getElementById('n-' + k).textContent = `(${counts[k] || 0})`;
