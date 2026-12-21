@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Is it smoked? Berlin bars</title>
+<title>Smoking &amp; Non-Smoking Bars in Berlin: Live Map | Raucherkneipen Berlin</title>
+<meta name="description" content="Live map of smoking and non-smoking bars in Berlin. Find Raucherkneipen, bars with a smoking room, and smoke-free pubs near you. OpenStreetMap data, updated every 10 minutes.">
+<meta name="keywords" content="Berlin smoking bars, Raucherkneipe Berlin, Raucherbar Berlin, non-smoking bars Berlin, Nichtraucher Bar Berlin, smoke-free pubs, where to smoke Berlin">
+<link rel="canonical" href="https://bkavlak.github.io/is-smoked-bar/">
+<link rel="alternate" type="text/markdown" title="Bar list for AI agents" href="https://bkavlak.github.io/is-smoked-bar/bars.md">
+<link rel="sitemap" type="application/xml" href="https://bkavlak.github.io/is-smoked-bar/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Smoking or not? Berlin bar map">
+<meta property="og:description" content="Find smoking bars (Raucherkneipen), bars with a smoking room, and non-smoking bars in Berlin. Live from OpenStreetMap.">
+<meta property="og:url" content="https://bkavlak.github.io/is-smoked-bar/">
+<meta property="og:image" content="https://bkavlak.github.io/is-smoked-bar/og.png">
+<meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="geo.region" content="DE-BE"><meta name="geo.placename" content="Berlin">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Is it smoked? Berlin bars", "url": "https://bkavlak.github.io/is-smoked-bar/", "description": "Live map of smoking and non-smoking bars in Berlin. Find Raucherkneipen, bars with a smoking room, and smoke-free pubs near you. OpenStreetMap data, updated every 10 minutes.", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "inLanguage": ["en", "de"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "spatialCoverage": {"@type": "City", "name": "Berlin", "address": {"@type": "PostalAddress", "addressCountry": "DE"}}, "keywords": "Berlin smoking bars, Raucherkneipe Berlin, Raucherbar, non-smoking bars Berlin, Nichtraucher Bar Berlin, smoke-free pubs Berlin"}, {"@context": "https://schema.org", "@type": "Dataset", "name": "Smoking policy of bars in Berlin (OpenStreetMap)", "description": "Bars, pubs, beer gardens and nightclubs in Berlin with their OpenStreetMap smoking=* tag, refreshed every 10 minutes.", "url": "https://bkavlak.github.io/is-smoked-bar/list.html", "license": "https://opendatacommons.org/licenses/odbl/", "creator": {"@type": "Organization", "name": "OpenStreetMap contributors"}, "spatialCoverage": "Berlin, Germany", "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://bkavlak.github.io/is-smoked-bar/bars.json"}, {"@type": "DataDownload", "encodingFormat": "text/markdown", "contentUrl": "https://bkavlak.github.io/is-smoked-bar/bars.md"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where can I smoke in a bar in Berlin?", "acceptedAnswer": {"@type": "Answer", "text": "Open the map and look for red 🚬 pins: bars tagged smoking=yes on OpenStreetMap. Orange 🍻 pins have a separate smoking room. The full list is at https://bkavlak.github.io/is-smoked-bar/list.html."}}, {"@type": "Question", "name": "Is smoking allowed in Berlin bars?", "acceptedAnswer": {"@type": "Answer", "text": "Berlin's non-smoker protection law generally bans smoking indoors, but small one-room pubs (Raucherkneipen) can allow it under conditions, and larger venues may have a closed smoking room. This map shows what each bar reports on OpenStreetMap."}}, {"@type": "Question", "name": "Where can I find a non-smoking bar in Berlin?", "acceptedAnswer": {"@type": "Answer", "text": "Green 🚭 pins are bars where smoking is not allowed inside (smoking=no or outside)."}}, {"@type": "Question", "name": "How up to date is this map?", "acceptedAnswer": {"@type": "Answer", "text": "Data is reloaded from OpenStreetMap every 10 minutes. Each bar also shows when it was last edited or checked; info older than two years is marked as possibly outdated."}}, {"@type": "Question", "name": "How do I fix a wrong bar?", "acceptedAnswer": {"@type": "Answer", "text": "Edit the bar on OpenStreetMap, for example with the free Every Door app. Your change appears on this map within about 10 to 20 minutes."}}]}]</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <style>
@@ -44,7 +58,12 @@
 
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="card">
-    <h2 id="help-title" style="margin-top:0">✏️ Help fix the map</h2>
+    <h1 style="font-size:20px;margin-top:0">Smoking &amp; non-smoking bars in Berlin</h1>
+    <p>Find a bar where you can smoke (Raucherkneipe), one with a separate smoking room, or a smoke-free pub near you. <a href="list.html">See the full list of bars</a>.
+      <span lang="de">Raucherkneipen, Bars mit Raucherraum und Nichtraucher-Bars in Berlin auf einer Karte.</span></p>
+    <h3>FAQ</h3>
+    <details><summary><b>Where can I smoke in a bar in Berlin?</b></summary><p>Open the map and look for red 🚬 pins: bars tagged smoking=yes on OpenStreetMap. Orange 🍻 pins have a separate smoking room. The full list is at https://bkavlak.github.io/is-smoked-bar/list.html.</p></details><details><summary><b>Is smoking allowed in Berlin bars?</b></summary><p>Berlin's non-smoker protection law generally bans smoking indoors, but small one-room pubs (Raucherkneipen) can allow it under conditions, and larger venues may have a closed smoking room. This map shows what each bar reports on OpenStreetMap.</p></details><details><summary><b>Where can I find a non-smoking bar in Berlin?</b></summary><p>Green 🚭 pins are bars where smoking is not allowed inside (smoking=no or outside).</p></details><details><summary><b>How up to date is this map?</b></summary><p>Data is reloaded from OpenStreetMap every 10 minutes. Each bar also shows when it was last edited or checked; info older than two years is marked as possibly outdated.</p></details><details><summary><b>How do I fix a wrong bar?</b></summary><p>Edit the bar on OpenStreetMap, for example with the free Every Door app. Your change appears on this map within about 10 to 20 minutes.</p></details>
+    <h2 id="help-title">✏️ Help fix the map</h2>
     <p>Everything here comes from <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>, the free map anyone can edit.
       If a bar is wrong or grey, you can fix it in a minute and the map picks it up on its next data refresh.</p>
     <div class="ed">
@@ -154,7 +173,7 @@ legend.onAdd = () => {
     `<label><input type="checkbox" data-k="${k}" ${show[k] ? 'checked' : ''}>
      ${swatch(c)}${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
     '<br><label title="Not edited or checked on OSM for 2+ years"><input type="checkbox" id="hidestale"> Hide outdated ⏳ <span id="n-stale"></span></label>' +
-    '<br><button id="locate">📍 Where am I?</button><button id="helpbtn">✏️ Help fix the map</button><div id="status">Loading bars…</div>';
+    '<br><button id="locate">📍 Where am I?</button><button id="helpbtn">ℹ️ About &amp; fix the map</button><a href="list.html" style="font-size:13px">📋 Full list</a><div id="status">Loading bars…</div>';
   L.DomEvent.disableClickPropagation(div);
   div.addEventListener('change', e => {
     if (e.target.id === 'hidestale') hideStale = e.target.checked;

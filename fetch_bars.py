@@ -30,6 +30,8 @@ for el in data["elements"]:
         continue
     bars.append({"osm": f"{el['type']}/{el['id']}", "lat": round(pos["lat"], 6), "lon": round(pos["lon"], 6),
                  "name": t.get("name"), "amenity": t.get("amenity"), "smoking": t.get("smoking"),
+                 "street": " ".join(filter(None, [t.get("addr:street"), t.get("addr:housenumber")])) or None,
+                 "postcode": t.get("addr:postcode"), "suburb": t.get("addr:suburb"),
                  # Freshest of: last edit of the place, or a survey date someone recorded on it.
                  "checked": max(filter(None, [el.get("timestamp", "")[:10], t.get("check_date:smoking"),
                                               t.get("check_date"), t.get("survey:date")]), default=None)})

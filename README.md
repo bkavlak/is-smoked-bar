@@ -30,3 +30,7 @@ To fix a wrong bar, edit it on openstreetmap.org (each popup links there) and re
 ## Hosting and refresh
 
 The site is served by GitHub Pages. `.github/workflows/refresh.yml` runs every 10 minutes (GitHub may delay scheduled runs when busy), fetches fresh OSM data with `fetch_bars.py` and redeploys. If Overpass is down, it keeps the data already live. The app shows how old the data is under the legend.
+
+## Search and AI discoverability
+
+`build_site.py` builds the deployed site: the map (with meta tags, Open Graph image, schema.org JSON-LD and an FAQ), a crawlable `list.html` of every tagged bar with address, `bars.md` and `llms.txt` for AI agents, and `sitemap.xml`. Submit the sitemap in Google Search Console and Bing Webmaster Tools to get indexed faster.
