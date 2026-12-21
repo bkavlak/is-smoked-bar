@@ -5,17 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Is it smoked? Berlin bars</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <style>
   html, body, #map { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
-  .panel { background: #fff; color: #222; padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 5px #0005; line-height: 1.8; }
-  .panel button { font: inherit; padding: 4px 8px; margin: 4px 4px 0 0; cursor: pointer; border-radius: 6px; border: 1px solid #bbb; background: #f6f6f6; }
-  .pin { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
-         border: 2px solid #fff; box-shadow: 0 1px 4px #0007; transition: transform .15s; }
-  .pin:hover { transform: scale(1.35); }
-  .pin.unknown { opacity: .75; }
-  .pin.stale { opacity: .5; filter: saturate(.4); border-style: dashed; }
-  .pin.stale::after { content: '⏳'; position: absolute; right: -6px; top: -6px; font-size: 11px; }
-  .pin { position: relative; }
+  .panel { background: #ffffffe6; backdrop-filter: blur(8px); color: #222; padding: 10px 12px; border-radius: 14px; box-shadow: 0 4px 18px #0003; line-height: 1.9; }
+  .panel button { font: inherit; padding: 5px 10px; margin: 4px 4px 0 0; cursor: pointer; border-radius: 999px; border: 0; background: #f0f0f3; box-shadow: inset 0 0 0 1px #0001; }
+  .panel button:hover { background: #e4e4ea; }
+  /* Teardrop pin: rotated rounded square, emoji counter-rotated. */
+  .pin { width: 100%; height: 100%; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); transform-origin: center;
+         display: grid; place-items: center; border: 2px solid #fff; box-sizing: border-box; position: relative;
+         background-image: radial-gradient(circle at 30% 30%, #fff6, transparent 60%); box-shadow: -2px 3px 8px #0005;
+         transition: transform .15s ease; }
+  .pin span { transform: rotate(45deg); line-height: 1; width: 74%; height: 74%; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 15px; }
+  .pin:hover { transform: rotate(-45deg) scale(1.2); }
+  .pin.stale { opacity: .55; filter: saturate(.35); border-style: dashed; }
+  .pin.stale::after { content: '⏳'; position: absolute; right: -8px; top: -8px; font-size: 11px; transform: rotate(45deg); }
+  .dot { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 4px #0005; font-size: 10px; color: #fff; }
+  /* Cluster: ring split by category share, count in the middle. */
+  .clu { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 12px #0004; transition: transform .15s; }
+  .clu:hover { transform: scale(1.08); }
+  .clu b { width: 72%; height: 72%; border-radius: 50%; background: #fff; display: grid; place-items: center; font: 600 13px system-ui; color: #222; }
+  .marker-cluster { background: none !important; }
   .fresh { margin: 4px 0; padding: 3px 6px; border-radius: 6px; font-size: 12px; }
   .sw { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; vertical-align: middle; margin-right: 4px; }
   #help { position: absolute; inset: 0; z-index: 2000; background: #0007; display: none; place-items: center; }
@@ -68,6 +78,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 // OSM smoking=* values grouped into what a guest cares about.
 const CATS = {
@@ -80,9 +91,11 @@ const catOf = v => Object.keys(CATS).find(k => CATS[k].values.includes(v)) || 'u
 const swatch = c => `<span class="sw" style="background:${c.color}">${c.emoji}</span>`;
 const icons = {};
 const iconFor = (k, stale) => icons[k + stale] ||= (() => {
-  const c = CATS[k], s = k === 'unknown' ? 20 : 30;
-  return L.divIcon({ className: '', iconSize: [s, s], popupAnchor: [0, -s / 2],
-    html: `<div class="pin ${k} ${stale ? 'stale' : ''}" style="background:${c.color};font-size:${s * 0.55}px">${c.emoji}</div>` });
+  const c = CATS[k];
+  if (k === 'unknown') return L.divIcon({ className: '', iconSize: [16, 16], popupAnchor: [0, -8],
+    html: `<div class="dot" style="background:${c.color}">?</div>` });
+  return L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 41], popupAnchor: [0, -40],
+    html: `<div class="pin ${stale ? 'stale' : ''}" style="background-color:${c.color}"><span>${c.emoji}</span></div>` });
 })();
 
 // How much to trust a bar's info, from the last time anyone edited or checked it on OSM.
@@ -95,7 +108,7 @@ function freshness(date) {
   if (months < 12 * STALE_YEARS) return { stale: false, bg: '#fff6e0', html: `🟡 Last checked ${ago} (${date}). Probably still right.` };
   return { stale: true, bg: '#fdecea', html: `⚠️ Last checked ${ago} (${date}). It may have changed, so please verify it.` };
 }
-const staleMarkers = [];
+let staleCount = 0;
 
 // Base maps, all free/open tile services.
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -110,26 +123,42 @@ const map = L.map('map', { layers: [bases[saved] || bases.Standard] }).setView([
 L.control.layers(bases, null, { position: 'topleft' }).addTo(map);
 map.on('baselayerchange', e => localStorage.setItem('basemap', e.name));
 
-const layers = Object.fromEntries(Object.keys(CATS).map(k => [k, L.layerGroup()]));
-['smoking', 'both', 'no'].forEach(k => layers[k].addTo(map)); // untagged hidden by default: it's most of the data
+const markers = Object.fromEntries(Object.keys(CATS).map(k => [k, []]));
+const show = { smoking: true, both: true, no: true, unknown: false }; // untagged hidden by default: it's most of the data
+let hideStale = false;
+const cluster = L.markerClusterGroup({
+  maxClusterRadius: z => (z < 13 ? 70 : 45), disableClusteringAtZoom: 17, showCoverageOnHover: false, chunkedLoading: true,
+  iconCreateFunction: cl => {
+    const kids = cl.getAllChildMarkers(), n = kids.length, cnt = {};
+    for (const m of kids) cnt[m.options.cat] = (cnt[m.options.cat] || 0) + 1;
+    let at = 0;
+    const stops = Object.keys(CATS).filter(k => cnt[k]).map(k => {
+      const from = at; at += cnt[k] / n * 360; return `${CATS[k].color} ${from}deg ${at}deg`;
+    }).join(',');
+    const size = Math.round(34 + Math.min(26, Math.log2(n) * 4));
+    return L.divIcon({ className: '', iconSize: [size, size],
+      html: `<div class="clu" style="background:conic-gradient(${stops})"><b>${n}</b></div>` });
+  },
+}).addTo(map);
+const refresh = () => {
+  cluster.clearLayers();
+  cluster.addLayers(Object.keys(CATS).filter(k => show[k]).flatMap(k => markers[k].filter(m => !(hideStale && m.options.stale))));
+};
 
 // Legend doubles as the filter.
 const legend = L.control({ position: 'topright' });
 legend.onAdd = () => {
   const div = L.DomUtil.create('div', 'panel');
   div.innerHTML = Object.entries(CATS).map(([k, c]) =>
-    `<label><input type="checkbox" data-k="${k}" ${map.hasLayer(layers[k]) ? 'checked' : ''}>
+    `<label><input type="checkbox" data-k="${k}" ${show[k] ? 'checked' : ''}>
      ${swatch(c)}${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
     '<br><label title="Not edited or checked on OSM for 2+ years"><input type="checkbox" id="hidestale"> Hide outdated ⏳ <span id="n-stale"></span></label>' +
     '<br><button id="locate">📍 Where am I?</button><button id="helpbtn">✏️ Help fix the map</button><div id="status">Loading bars…</div>';
   L.DomEvent.disableClickPropagation(div);
   div.addEventListener('change', e => {
-    if (e.target.id === 'hidestale') {
-      for (const [m, k] of staleMarkers) e.target.checked ? layers[k].removeLayer(m) : layers[k].addLayer(m);
-      return;
-    }
-    const l = layers[e.target.dataset.k];
-    e.target.checked ? l.addTo(map) : map.removeLayer(l);
+    if (e.target.id === 'hidestale') hideStale = e.target.checked;
+    else show[e.target.dataset.k] = e.target.checked;
+    refresh();
   });
   return div;
 };
@@ -168,7 +197,8 @@ fetch('bars.json')
       const [type, id] = b.osm.split('/');
       const f = freshness(b.checked);
       counts[k] = (counts[k] || 0) + 1;
-      const m = L.marker([b.lat, b.lon], { icon: iconFor(k, f.stale && k !== 'unknown'), title: b.name || b.amenity }).bindPopup(
+      const stale = f.stale && k !== 'unknown';
+      const m = L.marker([b.lat, b.lon], { icon: iconFor(k, stale), title: b.name || b.amenity, cat: k, stale }).bindPopup(
         `<b>${esc(b.name || 'Unnamed ' + b.amenity)}</b> · ${esc(b.amenity)}<br>` +
         `${swatch(c)}<b>${c.label}</b> <small>(smoking=${esc(b.smoking || '—')})</small><br>` +
         (k === 'unknown' ? 'Been here? Tell everyone if smoking is allowed.<br>' :
@@ -176,10 +206,12 @@ fetch('bars.json')
         `<a class="edit" href="https://www.openstreetmap.org/edit?${type}=${id}" target="_blank" rel="noopener">✏️ Edit on OSM</a> ` +
         `<a href="https://www.openstreetmap.org/${b.osm}" target="_blank" rel="noopener">view</a><br>` +
         `<small>📱 On your phone? <a href="https://every-door.app" target="_blank" rel="noopener">Every Door</a> makes it a 10-second fix.</small>`
-      ).addTo(layers[k]);
-      if (f.stale && k !== 'unknown') staleMarkers.push([m, k]);
+      );
+      markers[k].push(m);
+      staleCount += stale;
     }
-    document.getElementById('n-stale').textContent = `(${staleMarkers.length})`;
+    refresh();
+    document.getElementById('n-stale').textContent = `(${staleCount})`;
     for (const k in CATS) document.getElementById('n-' + k).textContent = `(${counts[k] || 0})`;
     document.getElementById('status').textContent = `${bars.length} bars · OSM data from ${updated}`;
   })
