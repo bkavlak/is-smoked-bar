@@ -13,6 +13,10 @@
          border: 2px solid #fff; box-shadow: 0 1px 4px #0007; transition: transform .15s; }
   .pin:hover { transform: scale(1.35); }
   .pin.unknown { opacity: .75; }
+  .pin.stale { opacity: .5; filter: saturate(.4); border-style: dashed; }
+  .pin.stale::after { content: '⏳'; position: absolute; right: -6px; top: -6px; font-size: 11px; }
+  .pin { position: relative; }
+  .fresh { margin: 4px 0; padding: 3px 6px; border-radius: 6px; font-size: 12px; }
   .sw { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; vertical-align: middle; margin-right: 4px; }
   #help { position: absolute; inset: 0; z-index: 2000; background: #0007; display: none; place-items: center; }
   #help.open { display: grid; }
@@ -44,6 +48,10 @@
         <li>Log in with your OSM account, walk around and fix the bars near you.</li>
       </ol>
     </div>
+    <h3>⏳ How fresh is it?</h3>
+    <p>Each bar shows when it was last edited or checked on OpenStreetMap (the newest of the edit date, <code>check_date</code>, <code>check_date:smoking</code> and <code>survey:date</code>).
+      ✅ under 1 year, 🟡 1 to 2 years, ⚠️ older (shown faded with ⏳). Rules change and bars change owners, so treat ⚠️ ones as a hint and help confirm them.
+      Every Door records a <code>check_date</code> when you confirm a place is still right, even if nothing changed.</p>
     <h3>Tags we read</h3>
     <p>Places: <code>amenity=bar</code>, <code>pub</code>, <code>biergarten</code>, <code>nightclub</code>.<br>
       Smoking: the <a href="https://wiki.openstreetmap.org/wiki/Key:smoking" target="_blank" rel="noopener"><code>smoking=*</code></a> key.</p>
@@ -70,11 +78,24 @@ const CATS = {
 };
 const catOf = v => Object.keys(CATS).find(k => CATS[k].values.includes(v)) || 'unknown';
 const swatch = c => `<span class="sw" style="background:${c.color}">${c.emoji}</span>`;
-const icons = Object.fromEntries(Object.entries(CATS).map(([k, c]) => {
-  const s = k === 'unknown' ? 20 : 30;
-  return [k, L.divIcon({ className: '', iconSize: [s, s], popupAnchor: [0, -s / 2],
-    html: `<div class="pin ${k}" style="background:${c.color};font-size:${s * 0.55}px">${c.emoji}</div>` })];
-}));
+const icons = {};
+const iconFor = (k, stale) => icons[k + stale] ||= (() => {
+  const c = CATS[k], s = k === 'unknown' ? 20 : 30;
+  return L.divIcon({ className: '', iconSize: [s, s], popupAnchor: [0, -s / 2],
+    html: `<div class="pin ${k} ${stale ? 'stale' : ''}" style="background:${c.color};font-size:${s * 0.55}px">${c.emoji}</div>` });
+})();
+
+// How much to trust a bar's info, from the last time anyone edited or checked it on OSM.
+const STALE_YEARS = 2;
+function freshness(date) {
+  if (!date) return { stale: true, html: '⚠️ No update date known. Please check it.', bg: '#fdecea' };
+  const months = Math.floor((Date.now() - new Date(date)) / 2.63e9);
+  const ago = months < 1 ? 'this month' : months < 12 ? `${months} month${months > 1 ? 's' : ''} ago` : `${Math.floor(months / 12)} year${months >= 24 ? 's' : ''} ago`;
+  if (months < 12) return { stale: false, bg: '#e8f6ec', html: `✅ Checked ${ago} (${date}). Likely accurate.` };
+  if (months < 12 * STALE_YEARS) return { stale: false, bg: '#fff6e0', html: `🟡 Last checked ${ago} (${date}). Probably still right.` };
+  return { stale: true, bg: '#fdecea', html: `⚠️ Last checked ${ago} (${date}). It may have changed, so please verify it.` };
+}
+const staleMarkers = [];
 
 // Base maps, all free/open tile services.
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -99,9 +120,14 @@ legend.onAdd = () => {
   div.innerHTML = Object.entries(CATS).map(([k, c]) =>
     `<label><input type="checkbox" data-k="${k}" ${map.hasLayer(layers[k]) ? 'checked' : ''}>
      ${swatch(c)}${c.label} <span id="n-${k}"></span></label>`).join('<br>') +
+    '<br><label title="Not edited or checked on OSM for 2+ years"><input type="checkbox" id="hidestale"> Hide outdated ⏳ <span id="n-stale"></span></label>' +
     '<br><button id="locate">📍 Where am I?</button><button id="helpbtn">✏️ Help fix the map</button><div id="status">Loading bars…</div>';
   L.DomEvent.disableClickPropagation(div);
   div.addEventListener('change', e => {
+    if (e.target.id === 'hidestale') {
+      for (const [m, k] of staleMarkers) e.target.checked ? layers[k].removeLayer(m) : layers[k].addLayer(m);
+      return;
+    }
     const l = layers[e.target.dataset.k];
     e.target.checked ? l.addTo(map) : map.removeLayer(l);
   });
@@ -140,16 +166,20 @@ fetch('bars.json')
     for (const b of bars) {
       const k = catOf(b.smoking), c = CATS[k];
       const [type, id] = b.osm.split('/');
+      const f = freshness(b.checked);
       counts[k] = (counts[k] || 0) + 1;
-      L.marker([b.lat, b.lon], { icon: icons[k], title: b.name || b.amenity }).bindPopup(
+      const m = L.marker([b.lat, b.lon], { icon: iconFor(k, f.stale && k !== 'unknown'), title: b.name || b.amenity }).bindPopup(
         `<b>${esc(b.name || 'Unnamed ' + b.amenity)}</b> · ${esc(b.amenity)}<br>` +
         `${swatch(c)}<b>${c.label}</b> <small>(smoking=${esc(b.smoking || '—')})</small><br>` +
-        (k === 'unknown' ? 'Been here? Tell everyone if smoking is allowed.<br>' : 'Wrong? You can fix it.<br>') +
+        (k === 'unknown' ? 'Been here? Tell everyone if smoking is allowed.<br>' :
+          `<div class="fresh" style="background:${f.bg}">${f.html}</div>` + (f.stale ? 'Been here lately? Confirm or fix it.<br>' : 'Wrong? You can fix it.<br>')) +
         `<a class="edit" href="https://www.openstreetmap.org/edit?${type}=${id}" target="_blank" rel="noopener">✏️ Edit on OSM</a> ` +
         `<a href="https://www.openstreetmap.org/${b.osm}" target="_blank" rel="noopener">view</a><br>` +
         `<small>📱 On your phone? <a href="https://every-door.app" target="_blank" rel="noopener">Every Door</a> makes it a 10-second fix.</small>`
       ).addTo(layers[k]);
+      if (f.stale && k !== 'unknown') staleMarkers.push([m, k]);
     }
+    document.getElementById('n-stale').textContent = `(${staleMarkers.length})`;
     for (const k in CATS) document.getElementById('n-' + k).textContent = `(${counts[k] || 0})`;
     document.getElementById('status').textContent = `${bars.length} bars · OSM data from ${updated}`;
   })

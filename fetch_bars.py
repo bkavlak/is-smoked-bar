@@ -4,7 +4,7 @@ import json, sys, time, urllib.parse, urllib.request
 QUERY = """[out:json][timeout:90];
 area["name"="Berlin"]["admin_level"="4"]->.b;
 nwr["amenity"~"^(bar|pub|biergarten|nightclub)$"](area.b);
-out tags center;"""
+out tags center meta;"""
 SERVERS = ["https://overpass-api.de/api/interpreter"]
 
 
@@ -28,7 +28,10 @@ for el in fetch():
     if "lat" not in pos:
         continue
     bars.append({"osm": f"{el['type']}/{el['id']}", "lat": round(pos["lat"], 6), "lon": round(pos["lon"], 6),
-                 "name": t.get("name"), "amenity": t.get("amenity"), "smoking": t.get("smoking")})
+                 "name": t.get("name"), "amenity": t.get("amenity"), "smoking": t.get("smoking"),
+                 # Freshest of: last edit of the place, or a survey date someone recorded on it.
+                 "checked": max(filter(None, [el.get("timestamp", "")[:10], t.get("check_date:smoking"),
+                                              t.get("check_date"), t.get("survey:date")]), default=None)})
 
 assert len(bars) > 500, f"only {len(bars)} bars, refusing to overwrite bars.json"
 with open("bars.json", "w") as f:

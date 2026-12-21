@@ -8,7 +8,7 @@ Open it through any static server (browsers block `fetch` from `file://`):
 
     python3 -m http.server 8000   # then open http://localhost:8000
 
-The page uses Leaflet. It asks for your location and puts a blue dot where you are. The layers button (top left) switches between Standard, Dark, Humanitarian and Satellite base maps, and "Help fix the map" explains how to add or correct `smoking=*` on OpenStreetMap, featuring the [Every Door](https://every-door.app) phone app.
+The page uses Leaflet. It asks for your location and puts a blue dot where you are. The layers button (top left) switches between Standard, Dark, Humanitarian and Satellite base maps, and "Help fix the map" explains how to add or correct `smoking=*` on OpenStreetMap, featuring the [Every Door](https://every-door.app) phone app. Each bar shows when it was last edited or checked on OSM; ones older than 2 years are faded with ⏳ and can be hidden.
 
 ## Data
 
