@@ -31,6 +31,7 @@ def shot(browser, name, *, geo=False, base=None, then=None, size=(1100, 650)):
     page = ctx.new_page()
     page.goto(URL)
     page.wait_for_selector("text=Refreshes every")
+    page.add_style_tag(content="#locstatus{display:none}")  # headless has no location to show
     page.wait_for_timeout(2500 if geo else 1500)  # tiles + locate animation
     if then:
         then(page)
