@@ -1,7 +1,7 @@
 <h1 align="center">🚬 Is it smoked? 🚭</h1>
 
 <p align="center"><b>A live map of Berlin bars: can you smoke inside or not?</b><br>
-Built from OpenStreetMap, refreshed every 10 minutes, fixable by anyone.</p>
+Built from OpenStreetMap, refreshed every 6 hours, fixable by anyone.</p>
 
 <p align="center">
   <a href="https://bkavlak.github.io/is-smoked-bar/"><img alt="Open the map" src="https://img.shields.io/badge/🗺️_open_the_map-bkavlak.github.io-e4572e?style=for-the-badge"></a>
@@ -50,7 +50,7 @@ Everything comes from [OpenStreetMap](https://www.openstreetmap.org), so anyone 
 2. Get **[Every Door](https://every-door.app)** for [iPhone](https://apps.apple.com/app/every-door/id1621945342) or [Android](https://play.google.com/store/apps/details?id=info.zverev.ilya.every_door).
 3. Stand outside a bar, tap it, set **Smoking**. Done.
 
-Your edit shows up on the map within about 10 to 20 minutes. Every popup also has an **Edit on OSM** button.
+Your edit shows up on the map within about 6 hours. Every popup also has an **Edit on OSM** button.
 
 <p align="center"><img src="docs/img/help.jpg" alt="About and help dialog with FAQ and the Every Door guide" width="700"></p>
 
@@ -65,7 +65,7 @@ flowchart LR
     D --> B["build-site<br/>build.py"]
     W["web/<br/>index.html · categories.json"] --> B
     B --> S["🌐 GitHub Pages<br/>map · list.html · bars.md · llms.txt"]
-    T(["⏰ GitHub Actions<br/>every 10 min"]) -.runs.-> F
+    T(["⏰ GitHub Actions<br/>every 6 h"]) -.runs.-> F
 ```
 
 The history cache is keyed by element version, so each run only looks up bars edited since the last one. If Overpass is down, the live data stays. Search engines get [`list.html`](https://bkavlak.github.io/is-smoked-bar/list.html) and the sitemap. AI agents get [`llms.txt`](https://bkavlak.github.io/is-smoked-bar/llms.txt) and [`bars.md`](https://bkavlak.github.io/is-smoked-bar/bars.md).

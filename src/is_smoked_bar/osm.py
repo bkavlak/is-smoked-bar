@@ -15,7 +15,7 @@ from typing import Any, TypedDict
 
 from . import BARS_FILE, DATA_DIR
 
-# The main server often 502s or times out; a mirror keeps the 10-minute refresh from serving stale data.
+# The main server often 502s or times out; a mirror keeps the refresh from serving stale data.
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -28,7 +28,7 @@ nwr["amenity"~"^(bar|pub|biergarten|nightclub)$"](area.b);
 out tags center meta;"""
 CACHE_FILE = DATA_DIR / "smoking_dates.json"
 USER_AGENT = "is-smoked-bar/0.1 (+https://github.com/bkavlak/is-smoked-bar)"
-# Keeps each 10-minute run short and gentle on the OSM API; leftovers are looked up next run.
+# Keeps each run short and gentle on the OSM API; leftovers are looked up next run.
 MAX_LOOKUPS = int(os.environ.get("MAX_LOOKUPS", 150))
 
 Cache = dict[str, list[Any]]  # "node/123" -> [element version, smoking_since date or None]

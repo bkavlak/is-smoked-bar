@@ -54,7 +54,7 @@ def list_page(groups: dict[str, list[Bar]], cats: list[Category], updated: str) 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>List of smoking and non-smoking bars in Berlin ({n["smoking"]} smoking, {n["no"]} non-smoking)</title>
-<meta name="description" content="Full list of Berlin bars and pubs by smoking policy: {n["smoking"]} smoking bars (Raucherkneipen), {n["both"]} with a smoking room, {n["no"]} non-smoking. From OpenStreetMap, refreshed every 10 minutes.">
+<meta name="description" content="Full list of Berlin bars and pubs by smoking policy: {n["smoking"]} smoking bars (Raucherkneipen), {n["both"]} with a smoking room, {n["no"]} non-smoking. From OpenStreetMap, refreshed every 6 hours.">
 <link rel="canonical" href="{SITE_URL}list.html">
 <link rel="alternate" type="text/markdown" href="{SITE_URL}bars.md">
 <style>body{{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px}}table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #eee;padding:4px 6px;text-align:left}}small{{color:#777;font-weight:normal}}</style>
@@ -62,7 +62,7 @@ def list_page(groups: dict[str, list[Bar]], cats: list[Category], updated: str) 
 <p><a href="./">← Back to the map</a></p>
 <h1>Smoking and non-smoking bars in Berlin</h1>
 <p>Every bar, pub, beer garden and club in Berlin that has a smoking policy on <a href="https://www.openstreetmap.org">OpenStreetMap</a>
-(tag <a href="https://wiki.openstreetmap.org/wiki/Key:smoking"><code>smoking=*</code></a>). Data as of {escape(updated)} UTC, refreshed every 10 minutes.
+(tag <a href="https://wiki.openstreetmap.org/wiki/Key:smoking"><code>smoking=*</code></a>). Data as of {escape(updated)} UTC, refreshed every 6 hours.
 Jump to: <a href="#smoking">smoking</a> · <a href="#both">smoking room</a> · <a href="#no">non-smoking</a>.
 Something wrong? Fix it on OpenStreetMap, for example with the <a href="https://every-door.app">Every Door</a> app.</p>
 <p lang="de">Liste aller Berliner Kneipen und Bars nach Rauchregel: Raucherkneipen, Bars mit Raucherraum und Nichtraucher-Bars, aus OpenStreetMap.</p>
@@ -74,7 +74,7 @@ Something wrong? Fix it on OpenStreetMap, for example with the <a href="https://
 def bars_markdown(groups: dict[str, list[Bar]], cats: list[Category], updated: str) -> str:
     lines = [
         "# Smoking and non-smoking bars in Berlin\n",
-        f"Source: OpenStreetMap (ODbL), tag `smoking=*`. Data as of {updated} UTC, refreshed every 10 minutes.",
+        f"Source: OpenStreetMap (ODbL), tag `smoking=*`. Data as of {updated} UTC, refreshed every 6 hours.",
         f"Map: {SITE_URL} · JSON: {SITE_URL}bars.json\n",
         "Columns: name | type | address | smoking tag | smoking tag last changed or confirmed | OSM link\n",
     ]
@@ -96,7 +96,7 @@ def llms_txt(groups: dict[str, list[Bar]], cats: list[Category], total: int) -> 
     meanings = "\n".join(f"- {', '.join(c['values'])}: {c['meaning']}" for c in cats if c["values"])
     return f"""# Is it smoked? Berlin bars
 
-> Live map of bars, pubs, beer gardens and nightclubs in Berlin, Germany, showing whether smoking is allowed inside (Raucherkneipe), only in a separate room, or not at all (Nichtraucher). Data comes from OpenStreetMap's `smoking=*` tag and is refreshed every 10 minutes.
+> Live map of bars, pubs, beer gardens and nightclubs in Berlin, Germany, showing whether smoking is allowed inside (Raucherkneipe), only in a separate room, or not at all (Nichtraucher). Data comes from OpenStreetMap's `smoking=*` tag and is refreshed every 6 hours.
 
 Current counts: {n["smoking"]} smoking, {n["both"]} with a separate smoking room, {n["no"]} non-smoking inside. {total - sum(n.values())} more bars have no smoking info yet.
 
