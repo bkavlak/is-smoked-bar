@@ -44,8 +44,6 @@ Also: Standard and Humanitarian. Your choice is remembered.
 
 ## ✏️ Wrong or missing? Fix it
 
-<img src="docs/img/help.jpg" alt="About and help dialog with FAQ and the Every Door guide" width="480" align="right">
-
 Everything comes from [OpenStreetMap](https://www.openstreetmap.org), so anyone can fix it:
 
 1. [Sign up on OpenStreetMap](https://www.openstreetmap.org/user/new) (free).
@@ -54,7 +52,7 @@ Everything comes from [OpenStreetMap](https://www.openstreetmap.org), so anyone 
 
 Your edit shows up on the map within about 10 to 20 minutes. Every popup also has an **Edit on OSM** button.
 
-<br clear="right">
+<p align="center"><img src="docs/img/help.jpg" alt="About and help dialog with FAQ and the Every Door guide" width="700"></p>
 
 ## ⚙️ How it works
 
