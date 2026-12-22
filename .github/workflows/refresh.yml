@@ -2,7 +2,7 @@ name: Refresh bar data and deploy
 
 on:
   schedule:
-    - cron: "*/10 * * * *"  # GitHub may delay scheduled runs when busy
+    - cron: "*/30 * * * *"  # backstop only: GitHub throttles schedules; the "next" job keeps the 10-min loop
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,6 +11,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write  # lets the "next" job re-dispatch this workflow
 
 concurrency:
   group: pages
@@ -34,7 +35,7 @@ jobs:
         run: curl -fsSL "$SITE/smoking_dates.json" -o data/smoking_dates.json || true
       - name: Fetch latest OSM data
         # If Overpass is down, keep the data currently live on the site instead of the older copy in git.
-        run: uv run --frozen fetch-bars || curl -fsSL "$SITE/bars.json" -o data/bars.json || true
+        run: uv run --frozen fetch-bars || { echo "::warning::OSM fetch failed, serving the last live data"; curl -fsSL "$SITE/bars.json" -o data/bars.json || true; }
       - name: Build site
         run: uv run --frozen build-site
       - uses: actions/upload-pages-artifact@v3
@@ -42,3 +43,14 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  next:
+    # GitHub runs */10 schedules only a few times a day, so each run starts the next one ~10 min later.
+    # Dispatches from GITHUB_TOKEN are allowed to trigger workflows; the concurrency group merges duplicate loops.
+    needs: deploy
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 420 && gh workflow run refresh.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

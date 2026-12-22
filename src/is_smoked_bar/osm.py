@@ -16,7 +16,11 @@ from typing import Any, TypedDict
 from . import BARS_FILE, DATA_DIR
 
 # The main server often 502s or times out; a mirror keeps the 10-minute refresh from serving stale data.
-OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 HISTORY_URL = "https://api.openstreetmap.org/api/0.6/{key}/history.json"
 QUERY = """[out:json][timeout:90];
 area["name"="Berlin"]["admin_level"="4"]->.b;
