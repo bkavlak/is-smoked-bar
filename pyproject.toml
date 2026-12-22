@@ -1,0 +1,28 @@
+[project]
+name = "is-smoked-bar"
+version = "0.1.0"
+description = "Map of Berlin bars by smoking policy, from OpenStreetMap"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []  # stdlib only
+
+[project.scripts]
+fetch-bars = "is_smoked_bar.osm:main"
+build-site = "is_smoked_bar.build:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.17", "ty>=1.5", "pre-commit>=4"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]  # long lines are HTML/text templates
+
+[tool.ty.src]
+include = ["src", "tests"]

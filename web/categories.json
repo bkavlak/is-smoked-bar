@@ -1,0 +1,9 @@
+[
+  {"key": "smoking", "label": "Smoking", "emoji": "🚬", "color": "#e4572e", "values": ["yes", "dedicated"],
+   "heading": "🚬 Smoking bars in Berlin", "heading_de": "Raucherkneipen / Raucherbars", "meaning": "smoking allowed inside"},
+  {"key": "both", "label": "Both (separate room)", "emoji": "🍻", "color": "#f3a712", "values": ["separated", "isolated"],
+   "heading": "🍻 Bars with a separate smoking room", "heading_de": "Bars mit Raucherraum", "meaning": "separate smoking room"},
+  {"key": "no", "label": "Non-smoking inside", "emoji": "🚭", "color": "#29a35a", "values": ["no", "outside", "outdoor"],
+   "heading": "🚭 Non-smoking bars in Berlin", "heading_de": "Nichtraucher-Bars", "meaning": "no smoking inside (outside may be allowed)"},
+  {"key": "unknown", "label": "Not tagged yet", "emoji": "❔", "color": "#8a8a8a", "values": []}
+]
