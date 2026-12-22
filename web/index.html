@@ -92,6 +92,7 @@
       <li>In the editor, find the <b>Smoking</b> field, or add a tag <code>smoking</code> with one of the values above.</li>
       <li>Save with a short note like “smoking allowed, checked on site”. Only add what you have seen yourself.</li>
     </ol>
+    <p><b>Bar not on the map at all?</b> It isn't in OpenStreetMap yet. In Every Door, tap <b>+</b> where the bar is, pick “Bar” or “Pub”, add its name and the smoking value. It shows up here after the next refresh.</p>
     <p>Also good: <a href="https://streetcomplete.app" target="_blank" rel="noopener">StreetComplete</a> on Android asks “Is smoking allowed here?” for bars near you.</p>
     <button onclick="document.getElementById('help').classList.remove('open')">Close</button>
   </div>
@@ -139,7 +140,7 @@ L.control.layers(bases, null, { position: 'topleft' }).addTo(map);
 map.on('baselayerchange', e => localStorage.setItem('basemap', e.name));
 
 const markers = Object.fromEntries(Object.keys(CATS).map(k => [k, []]));
-const show = { smoking: true, both: true, no: true, unknown: false }; // untagged hidden by default: it's most of the data
+const show = { smoking: true, both: true, no: true, unknown: true }; // untagged shown so people can fill them in
 let hideStale = false;
 const cluster = L.markerClusterGroup({
   maxClusterRadius: z => (z < 13 ? 70 : 45), disableClusteringAtZoom: 17, showCoverageOnHover: false, chunkedLoading: true,

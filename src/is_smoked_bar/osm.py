@@ -15,7 +15,8 @@ from typing import Any, TypedDict
 
 from . import BARS_FILE, DATA_DIR
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# The main server often 502s or times out; a mirror keeps the 10-minute refresh from serving stale data.
+OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 HISTORY_URL = "https://api.openstreetmap.org/api/0.6/{key}/history.json"
 QUERY = """[out:json][timeout:90];
 area["name"="Berlin"]["admin_level"="4"]->.b;
@@ -122,7 +123,14 @@ def to_bar(el: dict[str, Any], tag_dates: TagDates) -> Bar | None:
 def main() -> None:
     cache: Cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
     tag_dates = TagDates(cache, MAX_LOOKUPS)
-    data = get_json(OVERPASS_URL, {"data": QUERY})
+    for url in OVERPASS_URLS:
+        try:
+            data = get_json(url, {"data": QUERY}, attempts=2)
+            break
+        except RuntimeError:
+            continue
+    else:
+        sys.exit("all Overpass servers failed")
     bars = [b for el in data["elements"] if (b := to_bar(el, tag_dates))]
     if len(bars) < 500:
         sys.exit(f"only {len(bars)} bars, refusing to overwrite {BARS_FILE}")

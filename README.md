@@ -18,7 +18,7 @@ Built from OpenStreetMap, refreshed every 10 minutes, fixable by anyone.</p>
 | 🔴 | 🚬 | **Smoking** inside | `smoking=yes`, `dedicated` |
 | 🟠 | 🍻 | **Both**: separate smoking room | `smoking=separated`, `isolated` |
 | 🟢 | 🚭 | **Non-smoking** inside | `smoking=no`, `outside`, `outdoor` |
-| ⚪ | ❔ | Not tagged yet (hidden by default) | no `smoking` tag |
+| ⚪ | ❔ | Not tagged yet: tap it and fill it in | no `smoking` tag |
 
 Zoomed out, nearby bars merge into bubbles. The ring shows the mix, so you can spot a smoky neighbourhood at a glance. Zoom in and they split into pins.
 
